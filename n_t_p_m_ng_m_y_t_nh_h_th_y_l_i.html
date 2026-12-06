@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ôn Tập Giữa Kì Mạng Máy Tính - Đại học Thủy Lợi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            tlu: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#2563eb',
+              600: '#1d4ed8',
+              700: '#1e40af',
+              900: '#1e3a8a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .tab-active {
+      background-color: #1d4ed8;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(29, 78, 216, 0.25);
+    }
+    .formula-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .dark ::-webkit-scrollbar-thumb { background: #475569; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+  <!-- Toast Notification (Thay thế alert) -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white dark:bg-white dark:text-slate-900 px-4 py-3 rounded-xl shadow-xl text-sm font-medium flex items-center gap-2 transition-all">
+    <span id="toast-msg">Thông báo</span>
+  </div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center text-white font-extrabold text-lg shadow-md">
+          TLU
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold leading-tight text-slate-900 dark:text-white">
+            Ôn Tập Mạng Máy Tính
+          </h1>
+          <p class="text-xs text-slate-500 dark:text-slate-400">
+            Đại học Thủy Lợi • Lộ trình cấp tốc 2 ngày
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Countdown pill -->
+        <div class="hidden sm:flex items-center gap-2 bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 px-3 py-1.5 rounded-xl">
+          <span class="text-xs font-medium text-blue-700 dark:text-blue-300">Đếm ngược thi:</span>
+          <span id="header-countdown" class="text-xs font-bold text-blue-900 dark:text-blue-100 tabular-nums">--:--:--</span>
+        </div>
+
+        <!-- Dark mode toggle -->
+        <button id="theme-toggle" onclick="toggleTheme()" class="p-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition text-slate-700 dark:text-slate-200" title="Đổi giao diện Sáng/Tối">
+          <svg id="icon-sun" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+          <svg id="icon-moon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="max-w-6xl mx-auto px-4 pb-3 flex gap-2 overflow-x-auto no-scrollbar">
+      <button onclick="switchTab('roadmap')" id="tab-btn-roadmap" class="tab-btn tab-active px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition">
+        1. Lộ trình 2 ngày
+      </button>
+      <button onclick="switchTab('theory')" id="tab-btn-theory" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+        2. Lý thuyết trọng tâm
+      </button>
+      <button onclick="switchTab('quiz')" id="tab-btn-quiz" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+        3. Ngân hàng Trắc nghiệm
+      </button>
+      <button onclick="switchTab('lab')" id="tab-btn-lab" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+        4. Phòng Lab Tự luận
+      </button>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl mx-auto px-4 py-6">
+
+    <!-- ==================== TAB 1: LỘ TRÌNH 2 NGÀY ==================== -->
+    <section id="tab-roadmap" class="space-y-6">
+      <!-- Top Stats & Countdown -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Progress Card -->
+        <div class="md:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="font-bold text-slate-900 dark:text-white">Tiến độ ôn tập tổng thể</h2>
+            <span id="progress-percent" class="text-lg font-extrabold text-blue-600 dark:text-blue-400">0%</span>
+          </div>
+          <div class="w-full h-3.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
+            <div id="progress-bar" class="h-full bg-gradient-to-r from-blue-500 to-indigo-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+          </div>
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <span id="progress-count">Đã hoàn thành 0/0 mục</span>
+            <button onclick="resetProgress()" class="text-rose-600 dark:text-rose-400 hover:underline font-medium">Đặt lại tiến độ</button>
+          </div>
+        </div>
+
+        <!-- Exam Countdown Setter -->
+        <div class="bg-gradient-to-br from-blue-600 to-indigo-700 text-white rounded-2xl p-5 shadow-md flex flex-col justify-between">
+          <div>
+            <p class="text-xs uppercase tracking-wider text-blue-100 font-semibold">Đồng hồ đếm ngược ngày thi</p>
+            <div id="main-countdown" class="text-2xl sm:text-3xl font-extrabold tabular-nums mt-1">-- ngày --:--:--</div>
+          </div>
+          <div class="mt-3 flex items-center gap-2">
+            <input type="datetime-local" id="exam-date-input" class="w-full text-xs bg-white/15 border border-white/25 rounded-lg px-2.5 py-1.5 text-white placeholder-blue-200 focus:outline-none" />
+            <button onclick="saveExamDate()" class="px-3 py-1.5 bg-white text-blue-700 font-bold text-xs rounded-lg hover:bg-blue-50 transition shrink-0">Lưu</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2-Day Roadmap Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Ngày 1 -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="bg-blue-50 dark:bg-blue-950/50 px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-600 text-white mb-1">NGÀY 1</span>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Nền tảng & Tầng Ứng dụng + Tầng Giao vận</h3>
+          </div>
+          <div class="p-5 space-y-5" id="roadmap-day1"></div>
+        </div>
+
+        <!-- Ngày 2 -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="bg-indigo-50 dark:bg-indigo-950/50 px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-600 text-white mb-1">NGÀY 2</span>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Tầng Mạng & Thực chiến Đề thi</h3>
+          </div>
+          <div class="p-5 space-y-5" id="roadmap-day2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: LÝ THUYẾT TRỌNG TÂM ==================== -->
+    <section id="tab-theory" class="hidden space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- Chương 1 -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 text-xs font-bold">CHƯƠNG 1</span>
+            <h3 class="font-bold text-lg">Tổng quan & Độ trễ mạng</h3>
+          </div>
+          <ul class="text-sm space-y-2 text-slate-600 dark:text-slate-300 list-disc pl-5">
+            <li><strong>Mô hình OSI (7 tầng):</strong> Vật lý → Liên kết dữ liệu → Mạng → Giao vận → Phiên → Trình diễn → Ứng dụng.</li>
+            <li><strong>Mô hình TCP/IP (4/5 tầng):</strong> Truy cập mạng → Internet (Mạng) → Giao vận → Ứng dụng.</li>
+            <li><strong>4 loại độ trễ nút:</strong> Xử lý (d_proc), Hàng đợi (d_queue), Truyền (d_trans), Lan truyền (d_prop).</li>
+          </ul>
+          <div class="bg-slate-50 dark:bg-slate-800/80 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 formula-box text-xs sm:text-sm space-y-1.5">
+            <div>• <strong>d_trans</strong> = L / R <span class="text-slate-500">(L: bit, R: bps)</span></div>
+            <div>• <strong>d_prop</strong> = d / s <span class="text-slate-500">(d: mét, s: m/s, cáp đồng/quang ≈ 2×10⁸ m/s)</span></div>
+            <div>• <strong>Hiệu năng Stop-and-Wait:</strong> U = (L/R) / (RTT + L/R)</div>
+          </div>
+        </div>
+
+        <!-- Chương 2 -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 text-xs font-bold">CHƯƠNG 2</span>
+            <h3 class="font-bold text-lg">Tầng Ứng dụng & Bảng Port chuẩn</h3>
+          </div>
+          <ul class="text-sm space-y-1.5 text-slate-600 dark:text-slate-300 list-disc pl-5">
+            <li><strong>HTTP:</strong> Non-persistent (mỗi object 1 kết nối TCP, tốn 2 RTT) vs Persistent (dùng chung 1 kết nối TCP). Mã lỗi: <code>200 OK</code>, <code>301 Moved</code>, <code>400 Bad Request</code>, <code>404 Not Found</code>, <code>505</code>.</li>
+            <li><strong>FTP:</strong> Port 20 (Data) & Port 21 (Control - out-of-band).</li>
+            <li><strong>Email:</strong> SMTP (gửi, port 25), POP3 (nhận/tải về, port 110), IMAP (đồng bộ trên server, port 143).</li>
+            <li><strong>DNS:</strong> Port 53 (chủ yếu UDP, chuyển vùng dùng TCP).</li>
+          </ul>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200">
+                  <th class="p-2 rounded-tl-lg">Giao thức</th>
+                  <th class="p-2">Port</th>
+                  <th class="p-2 rounded-tr-lg">Giao vận</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                <tr><td class="p-2 font-medium">FTP</td><td class="p-2 font-mono">20, 21</td><td class="p-2">TCP</td></tr>
+                <tr><td class="p-2 font-medium">SSH / Telnet</td><td class="p-2 font-mono">22 / 23</td><td class="p-2">TCP</td></tr>
+                <tr><td class="p-2 font-medium">SMTP / POP3</td><td class="p-2 font-mono">25 / 110</td><td class="p-2">TCP</td></tr>
+                <tr><td class="p-2 font-medium">DNS</td><td class="p-2 font-mono">53</td><td class="p-2">UDP / TCP</td></tr>
+                <tr><td class="p-2 font-medium">HTTP / HTTPS</td><td class="p-2 font-mono">80 / 443</td><td class="p-2">TCP</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Chương 3 -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 text-xs font-bold">CHƯƠNG 3</span>
+            <h3 class="font-bold text-lg">Tầng Giao vận (UDP & TCP)</h3>
+          </div>
+          <ul class="text-sm space-y-2 text-slate-600 dark:text-slate-300 list-disc pl-5">
+            <li><strong>Dồn/Phân kênh:</strong> UDP dùng cặp (IP đích, Port đích). TCP dùng bộ 4: (IP nguồn, Port nguồn, IP đích, Port đích).</li>
+            <li><strong>UDP Header (8 bytes):</strong> Source Port (2B), Dest Port (2B), Length (2B), Checksum (2B).</li>
+            <li><strong>TCP Header (tối thiểu 20 bytes):</strong> Có Sequence Number, Ack Number, cờ SYN/ACK/FIN, Window Size (rwnd).</li>
+            <li><strong>Truyền tin tin cậy:</strong> Stop-and-Wait, Go-Back-N (gửi lại từ gói lỗi), Selective Repeat (chỉ gửi lại gói lỗi).</li>
+            <li><strong>Bắt tay 3 bước TCP:</strong> SYN → SYN-ACK → ACK.</li>
+            <li><strong>Điều khiển luồng (rwnd)</strong> vs <strong>Điều khiển tắc nghẽn (cwnd)</strong>: Slow Start (tăng gấp đôi mỗi RTT), Congestion Avoidance (tăng tuyến tính +1 MSS).</li>
+          </ul>
+        </div>
+
+        <!-- Chương 4 -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-1 rounded-lg bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 text-xs font-bold">CHƯƠNG 4</span>
+            <h3 class="font-bold text-lg">Tầng Mạng (IPv4, IPv6, Định tuyến)</h3>
+          </div>
+          <div class="text-sm space-y-2 text-slate-600 dark:text-slate-300">
+            <p><strong>Dải IP Private:</strong></p>
+            <ul class="list-disc pl-5 space-y-1 font-mono text-xs">
+              <li>Lớp A: 10.0.0.0 – 10.255.255.255 (/8)</li>
+              <li>Lớp B: 172.16.0.0 – 172.31.255.255 (/12)</li>
+              <li>Lớp C: 192.168.0.0 – 192.168.255.255 (/16)</li>
+            </ul>
+            <p><strong>DHCP (DORA):</strong> Discover → Offer → Request → Ack.</p>
+            <p><strong>Quy tắc rút gọn IPv6 (128 bit = 8 nhóm 4 hex):</strong></p>
+            <ul class="list-disc pl-5 space-y-1 text-xs">
+              <li>Bỏ các số <code>0</code> đứng đầu mỗi nhóm (vd: <code>0042</code> → <code>42</code>, <code>0000</code> → <code>0</code>).</li>
+              <li>Thay thế 1 chuỗi liên tiếp các nhóm <code>0</code> dài nhất bằng <code>::</code> (chỉ được dùng <strong>1 lần duy nhất</strong>).</li>
+            </ul>
+            <p><strong>Định tuyến:</strong> Link-State (thuật toán <strong>Dijkstra</strong>, OSPF) vs Distance-Vector (Bellman-Ford, RIP) vs BGP (liên miền AS).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: NGÂN HÀNG TRẮC NGHIỆM ==================== -->
+    <section id="tab-quiz" class="hidden space-y-6">
+      <!-- Quiz Controls -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="text-sm font-semibold text-slate-700 dark:text-slate-300">Lọc chương:</label>
+          <select id="quiz-filter" onchange="initQuiz()" class="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none">
+            <option value="all">Tất cả (32 câu)</option>
+            <option value="1">Chương 1: Tổng quan & Độ trễ</option>
+            <option value="2">Chương 2: Tầng Ứng dụng</option>
+            <option value="3">Chương 3: Tầng Giao vận</option>
+            <option value="4">Chương 4: Tầng Mạng & Định tuyến</option>
+          </select>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="setQuizMode('practice')" id="btn-mode-practice" class="px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white transition">
+            Chế độ Luyện tập
+          </button>
+          <button onclick="setQuizMode('exam')" id="btn-mode-exam" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
+            Thi thử (Bấm giờ)
+          </button>
+        </div>
+      </div>
+
+      <!-- Exam Timer Bar (Visible in Exam Mode) -->
+      <div id="exam-bar" class="hidden bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <span class="text-sm font-bold text-amber-800 dark:text-amber-200">⏱ Thời gian làm bài:</span>
+          <span id="exam-timer" class="text-xl font-extrabold font-mono text-amber-700 dark:text-amber-300">25:00</span>
+        </div>
+        <button onclick="submitExam()" class="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm rounded-xl shadow transition">
+          Nộp bài & Chấm điểm
+        </button>
+      </div>
+
+      <!-- Exam Result Summary -->
+      <div id="exam-result" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-6 border-2 border-blue-500 shadow-md text-center space-y-2">
+        <h3 class="text-xl font-extrabold text-slate-900 dark:text-white">Kết quả bài thi thử</h3>
+        <p id="exam-score-text" class="text-3xl font-black text-blue-600 dark:text-blue-400"></p>
+        <p id="exam-detail-text" class="text-sm text-slate-500 dark:text-slate-400"></p>
+      </div>
+
+      <!-- Questions Container -->
+      <div id="quiz-container" class="space-y-4"></div>
+    </section>
+
+    <!-- ==================== TAB 4: PHÒNG LAB TỰ LUẬN ==================== -->
+    <section id="tab-lab" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+        <!-- 1. Subnetting Calculator -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white">1. Công cụ Chia mạng con (Subnetting)</h3>
+            <span class="px-2.5 py-1 rounded-lg bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 text-xs font-bold">IPv4</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Địa chỉ mạng (CIDR)</label>
+              <input id="sub-cidr" type="text" value="192.168.4.0/24" placeholder="vd: 172.16.0.0/16" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Số mạng con</label>
+              <input id="sub-count" type="number" value="4" min="1" max="64" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+          </div>
+          <button onclick="calculateSubnet()" class="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl transition">
+            Tính toán & Liệt kê bảng mạng con
+          </button>
+          <div id="sub-result" class="space-y-3 text-sm"></div>
+        </div>
+
+        <!-- 2. End-to-End Delay Calculator -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white">2. Tính Độ trễ mạng (End-to-End)</h3>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 text-xs font-bold">Chương 1</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Kích thước gói (Bytes)</label>
+              <input id="del-size" type="number" value="1500" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Số chặng (Hops)</label>
+              <select id="del-hops" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono">
+                <option value="1">1 chặng</option>
+                <option value="2" selected>2 chặng</option>
+                <option value="3">3 chặng</option>
+              </select>
+            </div>
+            <div class="col-span-2 sm:col-span-1">
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Tốc độ s (m/s)</label>
+              <input id="del-speed" type="number" value="200000000" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Tốc độ R (Mbps)</label>
+              <input id="del-rate" type="number" value="10" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono" />
+            </div>
+            <div class="col-span-1 sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Khoảng cách mỗi chặng d (m)</label>
+              <input id="del-dist" type="number" value="100000" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono" />
+            </div>
+          </div>
+          <button onclick="calculateDelay()" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl transition">
+            Tính chi tiết từng thành phần trễ
+          </button>
+          <div id="del-result" class="space-y-2 text-sm"></div>
+        </div>
+
+        <!-- 3. Checksum Bù 1 -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white">3. Tính Checksum Bù 1 (16-bit / 8-bit)</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Nhập các chuỗi nhị phân cách nhau bởi dấu cách (vd: <code>11100110 01010101</code>):</p>
+          <input id="chk-input" type="text" value="11100110 01010101" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono" />
+          <button onclick="calculateChecksum()" class="w-full py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm rounded-xl transition">
+            Giải từng bước Checksum
+          </button>
+          <div id="chk-result" class="text-sm space-y-1.5"></div>
+        </div>
+
+        <!-- 4. CRC Checker -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
+          <h3 class="text-lg font-bold text-slate-900 dark:text-white">4. Kiểm tra lỗi CRC (Modulo-2)</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Dữ liệu D (nhị phân)</label>
+              <input id="crc-data" type="text" value="101101" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1">Đa thức sinh G (nhị phân)</label>
+              <input id="crc-gen" type="text" value="1001" class="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono" />
+            </div>
+          </div>
+          <button onclick="calculateCRC()" class="w-full py-2.5 bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm rounded-xl transition">
+            Tính phần dư R & Khung truyền
+          </button>
+          <div id="crc-result" class="text-sm space-y-1.5"></div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ==================== DATA: LỘ TRÌNH 2 NGÀY ====================
+    const ROADMAP_DATA = {
+      day1: [
+        {
+          session: "Sáng",
+          color: "blue",
+          items: [
+            { id: "d1-1", text: "Chương 1: Tổng quan, mô hình OSI (7 tầng) & TCP/IP" },
+            { id: "d1-2", text: "Chương 1: Công thức độ trễ d_trans, d_prop, thông lượng" },
+            { id: "d1-3", text: "Chương 2: HTTP (persistent vs non-persistent), mã lỗi 200/301/404" },
+            { id: "d1-4", text: "Chương 2: FTP (port 20/21), Email (SMTP/POP3/IMAP), DNS (port 53)" }
+          ]
+        },
+        {
+          session: "Chiều",
+          color: "sky",
+          items: [
+            { id: "d1-5", text: "Chương 3: Dồn kênh / phân kênh & cấu trúc UDP (8 bytes)" },
+            { id: "d1-6", text: "Chương 3: Thuật toán Checksum bù 1" },
+            { id: "d1-7", text: "Chương 3: Truyền tin tin cậy (Stop-and-Wait, Go-Back-N, Selective Repeat)" },
+            { id: "d1-8", text: "Chương 3: TCP 3-way handshake, điều khiển luồng rwnd & tắc nghẽn cwnd" }
+          ]
+        },
+        {
+          session: "Tối",
+          color: "indigo",
+          items: [
+            { id: "d1-9", text: "Làm bài tập tính trễ mạng & Checksum trong Phòng Lab" },
+            { id: "d1-10", text: "Làm 20 câu trắc nghiệm Chương 1–3" }
+          ]
+        }
+      ],
+      day2: [
+        {
+          session: "Sáng",
+          color: "purple",
+          items: [
+            { id: "d2-1", text: "Chương 4: IPv4, IP Private/Public, CIDR" },
+            { id: "d2-2", text: "Chương 4: Kỹ thuật chia mạng con (Subnetting)" },
+            { id: "d2-3", text: "Chương 4: DHCP (DORA), NAT, Phân mảnh IPv4, rút gọn IPv6" }
+          ]
+        },
+        {
+          session: "Chiều",
+          color: "fuchsia",
+          items: [
+            { id: "d2-4", text: "Định tuyến: Dijkstra (Link-State), RIP, OSPF, BGP" },
+            { id: "d2-5", text: "Luyện tự luận: Tính trễ qua nhiều chặng, kiểm tra lỗi CRC" },
+            { id: "d2-6", text: "Luyện tự luận: Chia 1 mạng thành 4 mạng con bằng Phòng Lab" }
+          ]
+        },
+        {
+          session: "Tối",
+          color: "rose",
+          items: [
+            { id: "d2-7", text: "Thi thử tổng hợp bấm giờ (32 câu)" },
+            { id: "d2-8", text: "Rà soát lại các câu hay sai & công thức trọng tâm" }
+          ]
+        }
+      ]
+    };
+
+    // ==================== DATA: 32 CÂU TRẮC NGHIỆM ====================
+    const QUIZ_DATA = [
+      // Chương 1 (8 câu)
+      { ch: 1, q: "Mô hình OSI có bao nhiêu tầng?", opts: ["4 tầng", "5 tầng", "7 tầng", "6 tầng"], ans: 2, exp: "Mô hình OSI gồm 7 tầng: Physical, Data Link, Network, Transport, Session, Presentation, Application." },
+      { ch: 1, q: "Đơn vị dữ liệu (PDU) tại tầng Giao vận (Transport) gọi là gì?", opts: ["Frame", "Packet", "Segment", "Bit"], ans: 2, exp: "Tầng Giao vận đóng gói dữ liệu thành Segment (hoặc Datagram với UDP)." },
+      { ch: 1, q: "Công thức tính độ trễ truyền (Transmission Delay - d_trans) là gì?", opts: ["d / s", "L / R", "R / L", "L × R"], ans: 1, exp: "d_trans = L / R, trong đó L là kích thước gói tin (bit) và R là tốc độ truyền của liên kết (bps)." },
+      { ch: 1, q: "Độ trễ lan truyền (Propagation Delay) phụ thuộc vào yếu tố nào?", opts: ["Kích thước gói tin L", "Khoảng cách d và tốc độ lan truyền s", "Băng thông R", "Số lượng router"], ans: 1, exp: "d_prop = d / s, chỉ phụ thuộc vào chiều dài đường truyền d và tốc độ lan truyền tín hiệu s." },
+      { ch: 1, q: "Một gói tin 1000 bytes truyền qua đường truyền 8 Mbps. Độ trễ truyền d_trans là bao nhiêu?", opts: ["1 ms", "0.125 ms", "8 ms", "10 ms"], ans: 0, exp: "L = 1000 × 8 = 8000 bits. d_trans = 8000 / 8.000.000 = 0.001 s = 1 ms." },
+      { ch: 1, q: "Thiết bị Switch (bộ chuyển mạch) hoạt động chủ yếu ở tầng nào của mô hình OSI?", opts: ["Tầng Vật lý (1)", "Tầng Liên kết dữ liệu (2)", "Tầng Mạng (3)", "Tầng Giao vận (4)"], ans: 1, exp: "Switch hoạt động ở tầng 2 (Data Link) dựa trên địa chỉ MAC." },
+      { ch: 1, q: "Router hoạt động ở tầng nào của mô hình OSI?", opts: ["Tầng 2", "Tầng 3", "Tầng 4", "Tầng 5"], ans: 1, exp: "Router hoạt động ở tầng 3 (Network) dựa trên địa chỉ IP." },
+      { ch: 1, q: "Trong giao thức Stop-and-Wait, hiệu năng sử dụng đường truyền U được tính bằng công thức nào?", opts: ["(L/R) / (RTT + L/R)", "RTT / (L/R)", "(L/R) / RTT", "1 / (1 + 2a)"], ans: 0, exp: "U = (L/R) / (RTT + L/R)." },
+
+      // Chương 2 (8 câu)
+      { ch: 2, q: "Giao thức HTTP mặc định sử dụng cổng (port) nào?", opts: ["21", "25", "53", "80"], ans: 3, exp: "HTTP sử dụng port 80 (HTTPS sử dụng port 443)." },
+      { ch: 2, q: "Mã trạng thái HTTP '404 Not Found' có ý nghĩa gì?", opts: ["Yêu cầu thành công", "Tài nguyên không tìm thấy trên server", "Lỗi máy chủ nội bộ", "Chuyển hướng vĩnh viễn"], ans: 1, exp: "404 Not Found nghĩa là server không tìm thấy tài nguyên được yêu cầu." },
+      { ch: 2, q: "Giao thức FTP sử dụng cặp cổng (port) nào?", opts: ["20 và 21", "22 và 23", "80 và 443", "110 và 143"], ans: 0, exp: "FTP dùng port 21 cho kết nối điều khiển (Control) và port 20 cho kết nối dữ liệu (Data)." },
+      { ch: 2, q: "Giao thức nào dùng để gửi thư điện tử (Email) giữa các Mail Server?", opts: ["POP3", "IMAP", "SMTP", "HTTP"], ans: 2, exp: "SMTP (port 25) dùng để gửi/chuyển tiếp email; POP3 và IMAP dùng để nhận email." },
+      { ch: 2, q: "Giao thức DNS sử dụng cổng (port) chuẩn nào?", opts: ["23", "53", "67", "110"], ans: 1, exp: "DNS sử dụng port 53 (chủ yếu qua UDP)." },
+      { ch: 2, q: "Điểm khác biệt chính của HTTP Persistent so với Non-persistent là gì?", opts: ["Không dùng TCP", "Dùng chung 1 kết nối TCP cho nhiều đối tượng", "Tốn 2 RTT cho mỗi đối tượng", "Chỉ dùng cho file ảnh"], ans: 1, exp: "HTTP Persistent giữ kết nối TCP mở để truyền nhiều đối tượng liên tiếp." },
+      { ch: 2, q: "Giao thức nào cho phép đồng bộ và quản lý thư mục email trực tiếp trên Mail Server?", opts: ["SMTP", "POP3", "IMAP", "SNMP"], ans: 2, exp: "IMAP (port 143) lưu và đồng bộ email trực tiếp trên server." },
+      { ch: 2, q: "SSH sử dụng cổng mặc định nào?", opts: ["21", "22", "23", "25"], ans: 1, exp: "SSH dùng port 22, Telnet dùng port 23." },
+
+      // Chương 3 (8 câu)
+      { ch: 3, q: "Kích thước phần Header của một gói tin UDP là bao nhiêu?", opts: ["8 bytes", "20 bytes", "16 bytes", "32 bytes"], ans: 0, exp: "UDP Header cố định 8 bytes (Source Port, Dest Port, Length, Checksum - mỗi trường 2 bytes)." },
+      { ch: 3, q: "Kích thước tối thiểu của TCP Header là bao nhiêu?", opts: ["8 bytes", "16 bytes", "20 bytes", "40 bytes"], ans: 2, exp: "TCP Header tối thiểu 20 bytes (chưa tính phần Options)." },
+      { ch: 3, q: "TCP sử dụng bộ thông tin nào để phân kênh (demultiplexing) đến đúng socket?", opts: ["Chỉ IP đích và Port đích", "Chỉ Port nguồn và Port đích", "Bộ 4: IP nguồn, Port nguồn, IP đích, Port đích", "Địa chỉ MAC đích"], ans: 2, exp: "TCP phân kênh dựa trên bộ 4 thông số (4-tuple)." },
+      { ch: 3, q: "Quá trình thiết lập kết nối TCP (3-way handshake) gồm các bước nào?", opts: ["SYN -> ACK -> FIN", "SYN -> SYN-ACK -> ACK", "ACK -> SYN -> ACK", "FIN -> ACK -> FIN"], ans: 1, exp: "Client gửi SYN, Server đáp SYN-ACK, Client xác nhận ACK." },
+      { ch: 3, q: "Trong cơ chế truyền tin tin cậy, giao thức nào chỉ gửi lại đúng gói tin bị lỗi/mất?", opts: ["Stop-and-Wait", "Go-Back-N", "Selective Repeat", "CSMA/CD"], ans: 2, exp: "Selective Repeat chỉ gửi lại các gói tin bị mất hoặc lỗi, còn Go-Back-N gửi lại toàn bộ từ gói lỗi." },
+      { ch: 3, q: "Trong TCP, trường rwnd (Receive Window) dùng để làm gì?", opts: ["Điều khiển tắc nghẽn", "Điều khiển luồng (Flow Control)", "Kiểm tra lỗi bit", "Định tuyến gói tin"], ans: 1, exp: "rwnd dùng cho điều khiển luồng (tránh làm tràn bộ đệm bên nhận)." },
+      { ch: 3, q: "Trong giai đoạn Slow Start của TCP, kích thước cửa sổ tắc nghẽn (cwnd) tăng như thế nào?", opts: ["Tăng tuyến tính +1 MSS mỗi RTT", "Tăng theo hàm mũ (gấp đôi mỗi RTT)", "Giảm một nửa", "Giữ nguyên"], ans: 1, exp: "Slow Start tăng cwnd gấp đôi sau mỗi RTT (tăng 1 MSS cho mỗi ACK nhận được)." },
+      { ch: 3, q: "Checksum trong UDP/TCP sử dụng phép toán nào?", opts: ["Chia đa thức Modulo-2", "Cộng bù 1 (1's complement)", "Mã hóa AES", "Phép nhân ma trận"], ans: 1, exp: "UDP/TCP sử dụng phép cộng bù 1 (lấy tổng các từ 16-bit rồi đảo bit)." },
+
+      // Chương 4 (8 câu)
+      { ch: 4, q: "Địa chỉ IPv4 có độ dài bao nhiêu bit?", opts: ["16 bit", "32 bit", "64 bit", "128 bit"], ans: 1, exp: "IPv4 dài 32 bit (4 octet), IPv6 dài 128 bit." },
+      { ch: 4, q: "Dải địa chỉ nào sau đây thuộc dải IP Private?", opts: ["172.32.0.0/16", "192.168.10.0/24", "11.0.0.0/8", "192.169.1.0/24"], ans: 1, exp: "192.168.0.0 - 192.168.255.255 là dải Private lớp C." },
+      { ch: 4, q: "Một mạng có Subnet Mask là /26 (255.255.255.192). Số lượng địa chỉ IP khả dụng cho host là bao nhiêu?", opts: ["64", "62", "30", "126"], ans: 1, exp: "Số bit host = 32 - 26 = 6. Số host khả dụng = 2⁶ - 2 = 62." },
+      { ch: 4, q: "Thứ tự 4 bước trong quá trình cấp phát IP động DHCP (DORA) là gì?", opts: ["Discover -> Offer -> Request -> Ack", "Discover -> Request -> Offer -> Ack", "Offer -> Discover -> Request -> Ack", "Request -> Offer -> Discover -> Ack"], ans: 0, exp: "DORA: Discover (Client) -> Offer (Server) -> Request (Client) -> Ack (Server)." },
+      { ch: 4, q: "Địa chỉ IPv6 2001:0db8:0000:0000:0000:ff00:0042:8329 rút gọn đúng nhất là gì?", opts: ["2001:db8::ff00:42:8329", "2001:db8:0:0:0:ff00:42:8329", "2001:db8::ff:42:8329", "2001:0db8::ff00:0042:8329"], ans: 0, exp: "Bỏ số 0 đầu mỗi nhóm và thay chuỗi 3 nhóm 0000 liên tiếp bằng ::." },
+      { ch: 4, q: "Giao thức định tuyến OSPF sử dụng thuật toán nào?", opts: ["Bellman-Ford", "Dijkstra (Link-State)", "Distance Vector", "Spanning Tree"], ans: 1, exp: "OSPF là giao thức định tuyến trạng thái liên kết (Link-State), dùng thuật toán Dijkstra." },
+      { ch: 4, q: "Giao thức nào dùng để định tuyến giữa các hệ tự trị (AS - Autonomous Systems) trên Internet?", opts: ["RIP", "OSPF", "BGP", "ARP"], ans: 2, exp: "BGP (Border Gateway Protocol) là giao thức định tuyến liên miền (Inter-AS)." },
+      { ch: 4, q: "Chức năng chính của NAT (Network Address Translation) là gì?", opts: ["Mã hóa gói tin", "Chuyển đổi giữa IP Private và IP Public", "Cấp phát IP tự động", "Phân giải tên miền"], ans: 1, exp: "NAT ánh xạ địa chỉ IP Private trong mạng LAN sang IP Public để truy cập Internet." }
+    ];
+
+    // ==================== STATE & STORAGE ====================
+    let completedItems = JSON.parse(localStorage.getItem('tlu_cn_progress') || '{}');
+    let examDateStr = localStorage.getItem('tlu_cn_exam_date') || '';
+    let quizMode = 'practice'; // 'practice' | 'exam'
+    let userAnswers = {};
+    let examTimerInterval = null;
+    let examSecondsLeft = 25 * 60;
+    let examSubmitted = false;
+
+    // ==================== INIT ====================
+    window.onload = function () {
+      initTheme();
+      renderRoadmap();
+      updateProgress();
+      initCountdown();
+      initQuiz();
+      calculateSubnet();
+      calculateDelay();
+    };
+
+    // ==================== THEME ====================
+    function initTheme() {
+      const saved = localStorage.getItem('tlu_cn_theme');
+      if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+        document.getElementById('icon-sun').classList.remove('hidden');
+        document.getElementById('icon-moon').classList.add('hidden');
+      }
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.classList.toggle('dark');
+      localStorage.setItem('tlu_cn_theme', isDark ? 'dark' : 'light');
+      document.getElementById('icon-sun').classList.toggle('hidden', !isDark);
+      document.getElementById('icon-moon').classList.toggle('hidden', isDark);
+    }
+
+    // ==================== TOAST ====================
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 2800);
+    }
+
+    // ==================== TABS ====================
+    function switchTab(tabName) {
+      ['roadmap', 'theory', 'quiz', 'lab'].forEach(t => {
+        document.getElementById('tab-' + t).classList.add('hidden');
+        const btn = document.getElementById('tab-btn-' + t);
+        btn.classList.remove('tab-active');
+        btn.classList.add('bg-slate-100', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-300');
+      });
+      document.getElementById('tab-' + tabName).classList.remove('hidden');
+      const activeBtn = document.getElementById('tab-btn-' + tabName);
+      activeBtn.classList.add('tab-active');
+      activeBtn.classList.remove('bg-slate-100', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-300');
+    }
+
+    // ==================== ROADMAP ====================
+    function renderRoadmap() {
+      ['day1', 'day2'].forEach(day => {
+        const container = document.getElementById('roadmap-' + day);
+        container.innerHTML = ROADMAP_DATA[day].map(group => `
+          <div class="space-y-2.5">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-${group.color}-500"></span>
+              Buổi ${group.session}
+            </h4>
+            <div class="space-y-2">
+              ${group.items.map(item => `
+                <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition">
+                  <input type="checkbox" ${completedItems[item.id] ? 'checked' : ''} onchange="toggleItem('${item.id}')" class="mt-0.5 w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer" />
+                  <span class="text-sm ${completedItems[item.id] ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-700 dark:text-slate-200'}">${item.text}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+        `).join('');
+      });
+    }
+
+    function toggleItem(id) {
+      completedItems[id] = !completedItems[id];
+      localStorage.setItem('tlu_cn_progress', JSON.stringify(completedItems));
+      renderRoadmap();
+      updateProgress();
+    }
+
+    function updateProgress() {
+      const allItems = [...ROADMAP_DATA.day1, ...ROADMAP_DATA.day2].flatMap(g => g.items);
+      const done = allItems.filter(i => completedItems[i.id]).length;
+      const pct = Math.round((done / allItems.length) * 100);
+      document.getElementById('progress-percent').textContent = pct + '%';
+      document.getElementById('progress-bar').style.width = pct + '%';
+      document.getElementById('progress-count').textContent = `Đã hoàn thành ${done}/${allItems.length} mục`;
+    }
+
+    function resetProgress() {
+      completedItems = {};
+      localStorage.removeItem('tlu_cn_progress');
+      renderRoadmap();
+      updateProgress();
+      showToast('Đã đặt lại tiến độ ôn tập!');
+    }
+
+    // ==================== COUNTDOWN ====================
+    function initCountdown() {
+      if (!examDateStr) {
+        const defaultDate = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+        examDateStr = defaultDate.toISOString().slice(0, 16);
+      }
+      document.getElementById('exam-date-input').value = examDateStr;
+      updateCountdown();
+      setInterval(updateCountdown, 1000);
+    }
+
+    function saveExamDate() {
+      const val = document.getElementById('exam-date-input').value;
+      if (!val) return showToast('Vui lòng chọn ngày giờ thi!');
+      examDateStr = val;
+      localStorage.setItem('tlu_cn_exam_date', examDateStr);
+      updateCountdown();
+      showToast('Đã cập nhật ngày thi!');
+    }
+
+    function updateCountdown() {
+      const target = new Date(examDateStr).getTime();
+      const now = Date.now();
+      const diff = target - now;
+      if (isNaN(target) || diff <= 0) {
+        document.getElementById('main-countdown').textContent = 'Đã đến giờ thi!';
+        document.getElementById('header-countdown').textContent = '00:00:00';
+        return;
+      }
+      const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const m = Math.floor((diff / (1000 * 60)) % 60);
+      const s = Math.floor((diff / 1000) % 60);
+      const pad = n => String(n).padStart(2, '0');
+      document.getElementById('main-countdown').textContent = `${d} ngày ${pad(h)}:${pad(m)}:${pad(s)}`;
+      document.getElementById('header-countdown').textContent = `${d}d ${pad(h)}:${pad(m)}:${pad(s)}`;
+    }
+
+    // ==================== QUIZ ====================
+    function setQuizMode(mode) {
+      quizMode = mode;
+      userAnswers = {};
+      examSubmitted = false;
+      clearInterval(examTimerInterval);
+
+      const pBtn = document.getElementById('btn-mode-practice');
+      const eBtn = document.getElementById('btn-mode-exam');
+      const examBar = document.getElementById('exam-bar');
+      const examResult = document.getElementById('exam-result');
+
+      examResult.classList.add('hidden');
+
+      if (mode === 'practice') {
+        pBtn.className = 'px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white transition';
+        eBtn.className = 'px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition';
+        examBar.classList.add('hidden');
+      } else {
+        eBtn.className = 'px-4 py-2 rounded-xl text-sm font-semibold bg-amber-600 text-white transition';
+        pBtn.className = 'px-4 py-2 rounded-xl text-sm font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition';
+        examBar.classList.remove('hidden');
+        examSecondsLeft = 25 * 60;
+        updateExamTimerDisplay();
+        examTimerInterval = setInterval(() => {
+          examSecondsLeft--;
+          updateExamTimerDisplay();
+          if (examSecondsLeft <= 0) {
+            clearInterval(examTimerInterval);
+            submitExam();
+          }
+        }, 1000);
+      }
+      initQuiz();
+    }
+
+    function updateExamTimerDisplay() {
+      const m = Math.floor(examSecondsLeft / 60);
+      const s = examSecondsLeft % 60;
+      document.getElementById('exam-timer').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function getFilteredQuestions() {
+      const filter = document.getElementById('quiz-filter').value;
+      return QUIZ_DATA.map((q, idx) => ({ ...q, idx })).filter(q => filter === 'all' || String(q.ch) === filter);
+    }
+
+    function initQuiz() {
+      const questions = getFilteredQuestions();
+      const container = document.getElementById('quiz-container');
+      container.innerHTML = questions.map((item, i) => `
+        <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3" id="q-card-${item.idx}">
+          <div class="flex items-start justify-between gap-2">
+            <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Câu ${i + 1} • Chương ${item.ch}</span>
+          </div>
+          <p class="font-semibold text-slate-900 dark:text-white">${item.q}</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${item.opts.map((opt, optIdx) => `
+              <button onclick="selectAnswer(${item.idx}, ${optIdx})" id="opt-${item.idx}-${optIdx}" class="text-left px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-blue-500 text-sm transition flex items-center gap-2.5">
+                <span class="w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-xs font-bold shrink-0">${String.fromCharCode(65 + optIdx)}</span>
+                <span>${opt}</span>
+              </button>
+            `).join('')}
+          </div>
+          <div id="exp-${item.idx}" class="hidden text-xs p-3 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-800 dark:text-blue-200 border border-blue-200 dark:border-blue-800">
+            <strong>Giải thích:</strong> ${item.exp}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function selectAnswer(qIdx, optIdx) {
+      if (quizMode === 'exam' && examSubmitted) return;
+      userAnswers[qIdx] = optIdx;
+      const q = QUIZ_DATA[qIdx];
+
+      // Reset styles for this question
+      q.opts.forEach((_, i) => {
+        const btn = document.getElementById(`opt-${qIdx}-${i}`);
+        btn.className = 'text-left px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-blue-500 text-sm transition flex items-center gap-2.5';
+      });
+
+      if (quizMode === 'practice') {
+        const chosenBtn = document.getElementById(`opt-${qIdx}-${optIdx}`);
+        const correctBtn = document.getElementById(`opt-${qIdx}-${q.ans}`);
+        if (optIdx === q.ans) {
+          chosenBtn.classList.add('bg-emerald-50', 'dark:bg-emerald-950/60', 'border-emerald-500', 'text-emerald-800', 'dark:text-emerald-200', 'font-semibold');
+        } else {
+          chosenBtn.classList.add('bg-rose-50', 'dark:bg-rose-950/60', 'border-rose-500', 'text-rose-800', 'dark:text-rose-200');
+          correctBtn.classList.add('bg-emerald-50', 'dark:bg-emerald-950/60', 'border-emerald-500', 'text-emerald-800', 'dark:text-emerald-200', 'font-semibold');
+        }
+        document.getElementById(`exp-${qIdx}`).classList.remove('hidden');
+      } else {
+        const chosenBtn = document.getElementById(`opt-${qIdx}-${optIdx}`);
+        chosenBtn.classList.add('bg-blue-50', 'dark:bg-blue-950/60', 'border-blue-500', 'font-semibold');
+      }
+    }
+
+    function submitExam() {
+      if (examSubmitted) return;
+      examSubmitted = true;
+      clearInterval(examTimerInterval);
+
+      const questions = getFilteredQuestions();
+      let correct = 0;
+      questions.forEach(q => {
+        const uAns = userAnswers[q.idx];
+        const correctBtn = document.getElementById(`opt-${q.idx}-${q.ans}`);
+        correctBtn.classList.add('bg-emerald-50', 'dark:bg-emerald-950/60', 'border-emerald-500', 'text-emerald-800', 'dark:text-emerald-200', 'font-semibold');
+        if (uAns === q.ans) {
+          correct++;
+        } else if (uAns !== undefined) {
+          const wrongBtn = document.getElementById(`opt-${q.idx}-${uAns}`);
+          wrongBtn.classList.add('bg-rose-50', 'dark:bg-rose-950/60', 'border-rose-500', 'text-rose-800', 'dark:text-rose-200');
+        }
+        document.getElementById(`exp-${q.idx}`).classList.remove('hidden');
+      });
+
+      const score10 = ((correct / questions.length) * 10).toFixed(1);
+      document.getElementById('exam-score-text').textContent = `${score10} / 10 điểm`;
+      document.getElementById('exam-detail-text').textContent = `Bạn trả lời đúng ${correct} / ${questions.length} câu hỏi.`;
+      document.getElementById('exam-result').classList.remove('hidden');
+      showToast(`Đã nộp bài! Điểm của bạn: ${score10}/10`);
+    }
+
+    // ==================== LAB 1: SUBNETTING ====================
+    function ipToInt(ip) {
+      return ip.split('.').reduce((acc, oct) => (acc << 8) + parseInt(oct, 10), 0) >>> 0;
+    }
+
+    function intToIp(int) {
+      return [(int >>> 24) & 255, (int >>> 16) & 255, (int >>> 8) & 255, int & 255].join('.');
+    }
+
+    function calculateSubnet() {
+      const cidrInput = document.getElementById('sub-cidr').value.trim();
+      const reqSubnets = parseInt(document.getElementById('sub-count').value, 10);
+      const resDiv = document.getElementById('sub-result');
+
+      const match = cidrInput.match(/^(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})\/(\d{1,2})$/);
+      if (!match || isNaN(reqSubnets) || reqSubnets < 1) {
+        resDiv.innerHTML = `<p class="text-rose-600 font-medium">Định dạng không hợp lệ. Vui lòng nhập dạng 192.168.4.0/24</p>`;
+        return;
+      }
+
+      const baseIp = ipToInt(match[1]);
+      const prefix = parseInt(match[2], 10);
+      const borrowedBits = Math.ceil(Math.log2(reqSubnets));
+      const newPrefix = prefix + borrowedBits;
+
+      if (newPrefix > 30) {
+        resDiv.innerHTML = `<p class="text-rose-600 font-medium">Không đủ bit host để chia thành ${reqSubnets} mạng con!</p>`;
+        return;
+      }
+
+      const totalSubnets = Math.pow(2, borrowedBits);
+      const hostBits = 32 - newPrefix;
+      const usableHosts = Math.pow(2, hostBits) - 2;
+      const blockSize = Math.pow(2, hostBits);
+      const maskInt = (0xFFFFFFFF << hostBits) >>> 0;
+      const networkStart = (baseIp & ((0xFFFFFFFF << (32 - prefix)) >>> 0)) >>> 0;
+
+      let rows = '';
+      const displayCount = Math.min(totalSubnets, 16);
+      for (let i = 0; i < displayCount; i++) {
+        const net = (networkStart + i * blockSize) >>> 0;
+        const firstHost = (net + 1) >>> 0;
+        const broadcast = (net + blockSize - 1) >>> 0;
+        const lastHost = (broadcast - 1) >>> 0;
+        rows += `
+          <tr class="border-t border-slate-200 dark:border-slate-700 font-mono text-xs">
+            <td class="p-2 font-bold">${i + 1}</td>
+            <td class="p-2">${intToIp(net)}/${newPrefix}</td>
+            <td class="p-2">${intToIp(firstHost)} – ${intToIp(lastHost)}</td>
+            <td class="p-2">${intToIp(broadcast)}</td>
+          </tr>
+        `;
+      }
+
+      resDiv.innerHTML = `
+        <div class="bg-blue-50 dark:bg-blue-950/40 p-3 rounded-xl border border-blue-200 dark:border-blue-800 space-y-1 text-xs">
+          <div>• Số bit cần mượn: <strong>${borrowedBits} bit</strong> (vì 2^${borrowedBits} = ${totalSubnets} ≥ ${reqSubnets})</div>
+          <div>• Subnet Mask mới: <strong>/${newPrefix} (${intToIp(maskInt)})</strong></div>
+          <div>• Số Host khả dụng mỗi mạng con: <strong>${usableHosts} hosts</strong> (2^${hostBits} - 2)</div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 dark:bg-slate-800 text-xs">
+                <th class="p-2">#</th>
+                <th class="p-2">Địa chỉ mạng</th>
+                <th class="p-2">Dải Host khả dụng</th>
+                <th class="p-2">Broadcast</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    // ==================== LAB 2: DELAY CALCULATOR ====================
+    function calculateDelay() {
+      const bytes = parseFloat(document.getElementById('del-size').value);
+      const hops = parseInt(document.getElementById('del-hops').value, 10);
+      const rateMbps = parseFloat(document.getElementById('del-rate').value);
+      const dist = parseFloat(document.getElementById('del-dist').value);
+      const speed = parseFloat(document.getElementById('del-speed').value);
+
+      const L = bytes * 8;
+      const R = rateMbps * 1e6;
+      const dTrans = (L / R) * 1000; // ms
+      const dProp = (dist / speed) * 1000; // ms
+      const total = hops * (dTrans + dProp);
+
+      document.getElementById('del-result').innerHTML = `
+        <div class="bg-emerald-50 dark:bg-emerald-950/40 p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-800 space-y-1.5 text-xs font-mono">
+          <div>• L = ${bytes} × 8 = <strong>${L} bits</strong></div>
+          <div>• d_trans (1 chặng) = L / R = <strong>${dTrans.toFixed(4)} ms</strong></div>
+          <div>• d_prop (1 chặng) = d / s = <strong>${dProp.toFixed(4)} ms</strong></div>
+          <div class="pt-1 border-t border-emerald-200 dark:border-emerald-800 text-sm font-bold text-emerald-700 dark:text-emerald-300">
+            Tổng trễ (${hops} chặng) = ${hops} × (${dTrans.toFixed(4)} + ${dProp.toFixed(4)}) = ${total.toFixed(4)} ms
+          </div>
+        </div>
+      `;
+    }
+
+    // ==================== LAB 3: CHECKSUM BÙ 1 ====================
+    function calculateChecksum() {
+      const parts = document.getElementById('chk-input').value.trim().split(/\s+/);
+      const resDiv = document.getElementById('chk-result');
+      if (parts.length < 2 || parts.some(p => !/^[01]+$/.test(p))) {
+        resDiv.innerHTML = `<p class="text-rose-600 text-xs">Vui lòng nhập ít nhất 2 chuỗi nhị phân hợp lệ cách nhau bởi dấu cách.</p>`;
+        return;
+      }
+      const width = parts[0].length;
+      let sum = 0;
+      parts.forEach(p => { sum += parseInt(p, 2); });
+      const maxVal = (1 << width) - 1;
+      while (sum > maxVal) {
+        sum = (sum & maxVal) + (sum >> width);
+      }
+      const checksum = (~sum) & maxVal;
+      const sumBin = sum.toString(2).padStart(width, '0');
+      const chkBin = checksum.toString(2).padStart(width, '0');
+
+      resDiv.innerHTML = `
+        <div class="bg-amber-50 dark:bg-amber-950/40 p-3 rounded-xl border border-amber-200 dark:border-amber-800 font-mono text-xs space-y-1">
+          <div>• Tổng cộng (đã cộng bit tràn): <strong>${sumBin}</strong></div>
+          <div>• Đảo bit (Checksum bù 1): <strong class="text-amber-700 dark:text-amber-300 text-sm">${chkBin}</strong></div>
+        </div>
+      `;
+    }
+
+    // ==================== LAB 4: CRC ====================
+    function calculateCRC() {
+      const data = document.getElementById('crc-data').value.trim();
+      const gen = document.getElementById('crc-gen').value.trim();
+      const resDiv = document.getElementById('crc-result');
+
+      if (!/^[01]+$/.test(data) || !/^[01]+$/.test(gen) || gen.length < 2) {
+        resDiv.innerHTML = `<p class="text-rose-600 text-xs">Vui lòng nhập chuỗi nhị phân hợp lệ (G dài ≥ 2 bit).</p>`;
+        return;
+      }
+
+      const rLen = gen.length - 1;
+      let work = (data + '0'.repeat(rLen)).split('').map(Number);
+      const gArr = gen.split('').map(Number);
+
+      for (let i = 0; i <= work.length - gen.length; i++) {
+        if (work[i] === 1) {
+          for (let j = 0; j < gen.length; j++) {
+            work[i + j] ^= gArr[j];
+          }
+        }
+      }
+
+      const remainder = work.slice(-rLen).join('');
+      const frame = data + remainder;
+
+      resDiv.innerHTML = `
+        <div class="bg-purple-50 dark:bg-purple-950/40 p-3 rounded-xl border border-purple-200 dark:border-purple-800 font-mono text-xs space-y-1">
+          <div>• Thêm ${rLen} bit 0 vào D: ${data}${'0'.repeat(rLen)}</div>
+          <div>• Phần dư R (CRC): <strong>${remainder}</strong></div>
+          <div>• Khung truyền đi (D + R): <strong class="text-purple-700 dark:text-purple-300 text-sm">${frame}</strong></div>
+        </div>
+      `;
+    }
+  </script>
+</body>
+</html>
