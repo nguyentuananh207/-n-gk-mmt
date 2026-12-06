@@ -66,7 +66,7 @@
             Ôn Tập Mạng Máy Tính
           </h1>
           <p class="text-xs text-slate-500 dark:text-slate-400">
-            Đại học Thủy Lợi • Lộ trình cấp tốc 2 ngày
+            Đại học Thủy Lợi • Lộ trình cấp tốc 3 ngày
           </p>
         </div>
       </div>
@@ -89,7 +89,7 @@
     <!-- Navigation Tabs -->
     <nav class="max-w-6xl mx-auto px-4 pb-3 flex gap-2 overflow-x-auto no-scrollbar">
       <button onclick="switchTab('roadmap')" id="tab-btn-roadmap" class="tab-btn tab-active px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition">
-        1. Lộ trình 2 ngày
+        1. Lộ trình 3 ngày
       </button>
       <button onclick="switchTab('theory')" id="tab-btn-theory" class="tab-btn px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
         2. Lý thuyết trọng tâm
@@ -129,22 +129,24 @@
         <div class="bg-gradient-to-br from-blue-600 to-indigo-700 text-white rounded-2xl p-5 shadow-md flex flex-col justify-between">
           <div>
             <p class="text-xs uppercase tracking-wider text-blue-100 font-semibold">Đồng hồ đếm ngược ngày thi</p>
-            <div id="main-countdown" class="text-2xl sm:text-3xl font-extrabold tabular-nums mt-1">-- ngày --:--:--</div>
+            <p id="main-countdown" class="text-2xl font-extrabold mt-1 tabular-nums">-- ngày --:--:--</p>
           </div>
           <div class="mt-3 flex items-center gap-2">
-            <input type="datetime-local" id="exam-date-input" class="w-full text-xs bg-white/15 border border-white/25 rounded-lg px-2.5 py-1.5 text-white placeholder-blue-200 focus:outline-none" />
-            <button onclick="saveExamDate()" class="px-3 py-1.5 bg-white text-blue-700 font-bold text-xs rounded-lg hover:bg-blue-50 transition shrink-0">Lưu</button>
+            <input id="exam-date-input" type="datetime-local" class="w-full px-2.5 py-1.5 rounded-xl bg-white/15 border border-white/25 text-white text-xs focus:outline-none focus:ring-2 focus:ring-white/50" />
+            <button onclick="saveExamDate()" class="px-3 py-1.5 rounded-xl bg-white text-blue-700 hover:bg-blue-50 text-xs font-bold shrink-0 transition">
+              Lưu
+            </button>
           </div>
         </div>
       </div>
 
-      <!-- 2-Day Roadmap Grid -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- 3-Day Roadmap Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <!-- Ngày 1 -->
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
           <div class="bg-blue-50 dark:bg-blue-950/50 px-5 py-4 border-b border-slate-200 dark:border-slate-800">
             <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-600 text-white mb-1">NGÀY 1</span>
-            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Nền tảng & Tầng Ứng dụng + Tầng Giao vận</h3>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Nền tảng & Tầng Ứng dụng</h3>
           </div>
           <div class="p-5 space-y-5" id="roadmap-day1"></div>
         </div>
@@ -153,9 +155,18 @@
         <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
           <div class="bg-indigo-50 dark:bg-indigo-950/50 px-5 py-4 border-b border-slate-200 dark:border-slate-800">
             <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-600 text-white mb-1">NGÀY 2</span>
-            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Tầng Mạng & Thực chiến Đề thi</h3>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Tầng Giao vận & Tầng Mạng</h3>
           </div>
           <div class="p-5 space-y-5" id="roadmap-day2"></div>
+        </div>
+
+        <!-- Ngày 3 -->
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+          <div class="bg-purple-50 dark:bg-purple-950/50 px-5 py-4 border-b border-slate-200 dark:border-slate-800">
+            <span class="inline-block px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-600 text-white mb-1">NGÀY 3</span>
+            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Định tuyến & Tổng ôn Đề thi</h3>
+          </div>
+          <div class="p-5 space-y-5" id="roadmap-day3"></div>
         </div>
       </div>
     </section>
@@ -400,7 +411,7 @@
   </main>
 
   <script>
-    // ==================== DATA: LỘ TRÌNH 2 NGÀY ====================
+    // ==================== DATA: LỘ TRÌNH 3 NGÀY ====================
     const ROADMAP_DATA = {
       day1: [
         {
@@ -408,55 +419,75 @@
           color: "blue",
           items: [
             { id: "d1-1", text: "Chương 1: Tổng quan, mô hình OSI (7 tầng) & TCP/IP" },
-            { id: "d1-2", text: "Chương 1: Công thức độ trễ d_trans, d_prop, thông lượng" },
-            { id: "d1-3", text: "Chương 2: HTTP (persistent vs non-persistent), mã lỗi 200/301/404" },
-            { id: "d1-4", text: "Chương 2: FTP (port 20/21), Email (SMTP/POP3/IMAP), DNS (port 53)" }
+            { id: "d1-2", text: "Chương 1: Công thức độ trễ d_trans, d_prop, thông lượng" }
           ]
         },
         {
           session: "Chiều",
           color: "sky",
           items: [
-            { id: "d1-5", text: "Chương 3: Dồn kênh / phân kênh & cấu trúc UDP (8 bytes)" },
-            { id: "d1-6", text: "Chương 3: Thuật toán Checksum bù 1" },
-            { id: "d1-7", text: "Chương 3: Truyền tin tin cậy (Stop-and-Wait, Go-Back-N, Selective Repeat)" },
-            { id: "d1-8", text: "Chương 3: TCP 3-way handshake, điều khiển luồng rwnd & tắc nghẽn cwnd" }
+            { id: "d1-3", text: "Chương 2: HTTP (persistent vs non-persistent), mã lỗi 200/301/404" },
+            { id: "d1-4", text: "Chương 2: FTP (port 20/21), Email (SMTP/POP3/IMAP), DNS (port 53)" }
           ]
         },
         {
           session: "Tối",
           color: "indigo",
           items: [
-            { id: "d1-9", text: "Làm bài tập tính trễ mạng & Checksum trong Phòng Lab" },
-            { id: "d1-10", text: "Làm 20 câu trắc nghiệm Chương 1–3" }
+            { id: "d1-5", text: "Làm bài tập tính độ trễ End-to-End trong Phòng Lab" },
+            { id: "d1-6", text: "Làm 16 câu trắc nghiệm Chương 1 & Chương 2" }
           ]
         }
       ],
       day2: [
         {
           session: "Sáng",
+          color: "emerald",
+          items: [
+            { id: "d2-1", text: "Chương 3: Dồn kênh / phân kênh & cấu trúc UDP (8 bytes)" },
+            { id: "d2-2", text: "Chương 3: Thuật toán Checksum bù 1 & kiểm tra lỗi CRC" }
+          ]
+        },
+        {
+          session: "Chiều",
+          color: "amber",
+          items: [
+            { id: "d2-3", text: "Chương 3: Truyền tin tin cậy (Stop-and-Wait, Go-Back-N, Selective Repeat)" },
+            { id: "d2-4", text: "Chương 3: TCP 3-way handshake, điều khiển luồng rwnd & tắc nghẽn cwnd" }
+          ]
+        },
+        {
+          session: "Tối",
+          color: "orange",
+          items: [
+            { id: "d2-5", text: "Chương 4: IPv4, IP Private/Public, CIDR & rút gọn IPv6" },
+            { id: "d2-6", text: "Làm trắc nghiệm Chương 3 & thực hành Checksum/CRC trong Phòng Lab" }
+          ]
+        }
+      ],
+      day3: [
+        {
+          session: "Sáng",
           color: "purple",
           items: [
-            { id: "d2-1", text: "Chương 4: IPv4, IP Private/Public, CIDR" },
-            { id: "d2-2", text: "Chương 4: Kỹ thuật chia mạng con (Subnetting)" },
-            { id: "d2-3", text: "Chương 4: DHCP (DORA), NAT, Phân mảnh IPv4, rút gọn IPv6" }
+            { id: "d3-1", text: "Chương 4: Kỹ thuật chia mạng con (Subnetting)" },
+            { id: "d3-2", text: "Chương 4: DHCP (DORA), NAT & Phân mảnh gói tin IPv4" }
           ]
         },
         {
           session: "Chiều",
           color: "fuchsia",
           items: [
-            { id: "d2-4", text: "Định tuyến: Dijkstra (Link-State), RIP, OSPF, BGP" },
-            { id: "d2-5", text: "Luyện tự luận: Tính trễ qua nhiều chặng, kiểm tra lỗi CRC" },
-            { id: "d2-6", text: "Luyện tự luận: Chia 1 mạng thành 4 mạng con bằng Phòng Lab" }
+            { id: "d3-3", text: "Định tuyến: Dijkstra (Link-State), RIP, OSPF, BGP" },
+            { id: "d3-4", text: "Luyện tự luận: Chia 1 mạng thành 4 mạng con bằng Phòng Lab" }
           ]
         },
         {
           session: "Tối",
           color: "rose",
           items: [
-            { id: "d2-7", text: "Thi thử tổng hợp bấm giờ (32 câu)" },
-            { id: "d2-8", text: "Rà soát lại các câu hay sai & công thức trọng tâm" }
+            { id: "d3-5", text: "Thi thử tổng hợp bấm giờ (32 câu - 25 phút)" },
+            { id: "d3-6", text: "Rà soát lại các câu hay sai & bảng công thức trọng tâm" }
           ]
         }
       ]
@@ -566,7 +597,7 @@
 
     // ==================== ROADMAP ====================
     function renderRoadmap() {
-      ['day1', 'day2'].forEach(day => {
+      ['day1', 'day2', 'day3'].forEach(day => {
         const container = document.getElementById('roadmap-' + day);
         container.innerHTML = ROADMAP_DATA[day].map(group => `
           <div class="space-y-2.5">
@@ -595,7 +626,7 @@
     }
 
     function updateProgress() {
-      const allItems = [...ROADMAP_DATA.day1, ...ROADMAP_DATA.day2].flatMap(g => g.items);
+      const allItems = [...ROADMAP_DATA.day1, ...ROADMAP_DATA.day2, ...ROADMAP_DATA.day3].flatMap(g => g.items);
       const done = allItems.filter(i => completedItems[i.id]).length;
       const pct = Math.round((done / allItems.length) * 100);
       document.getElementById('progress-percent').textContent = pct + '%';
@@ -614,7 +645,7 @@
     // ==================== COUNTDOWN ====================
     function initCountdown() {
       if (!examDateStr) {
-        const defaultDate = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
+        const defaultDate = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
         examDateStr = defaultDate.toISOString().slice(0, 16);
       }
       document.getElementById('exam-date-input').value = examDateStr;
