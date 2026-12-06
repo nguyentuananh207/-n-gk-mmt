@@ -272,12 +272,15 @@
         <div class="flex flex-wrap items-center gap-2">
           <label class="text-sm font-semibold text-slate-700 dark:text-slate-300">Lọc chương:</label>
           <select id="quiz-filter" onchange="initQuiz()" class="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none">
-            <option value="all">Tất cả (32 câu)</option>
+            <option value="all">Tất cả (Lý thuyết + Tự sinh)</option>
             <option value="1">Chương 1: Tổng quan & Độ trễ</option>
             <option value="2">Chương 2: Tầng Ứng dụng</option>
             <option value="3">Chương 3: Tầng Giao vận</option>
             <option value="4">Chương 4: Tầng Mạng & Định tuyến</option>
           </select>
+          <button onclick="regenerateAndShuffleQuiz()" class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1.5 shadow-sm">
+            <span>🎲 Sinh đề mới ngẫu nhiên</span>
+          </button>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -541,29 +544,215 @@
     let examDateStr = localStorage.getItem('tlu_cn_exam_date') || '';
     let quizMode = 'practice'; // 'practice' | 'exam'
     let userAnswers = {};
+    let activeQuestions = [];
     let examTimerInterval = null;
     let examSecondsLeft = 25 * 60;
     let examSubmitted = false;
 
-    // ==================== INIT ====================
-    window.onload = function () {
-      initTheme();
-      renderRoadmap();
-      updateProgress();
-      initCountdown();
-      initQuiz();
-      calculateSubnet();
-      calculateDelay();
-    };
-
-    // ==================== THEME ====================
-    function initTheme() {
-      const saved = localStorage.getItem('tlu_cn_theme');
-      if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-        document.documentElement.classList.add('dark');
-        document.getElementById('icon-sun').classList.remove('hidden');
-        document.getElementById('icon-moon').classList.add('hidden');
+    // ==================== DYNAMIC QUESTION GENERATOR ====================
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
       }
+      return copy;
+    }
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function pickRandom(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function generateDynamicQuestions() {
+      const dynamicList = [];
+
+      // 1. Chương 1: Tính d_trans = L / R ngẫu nhiên
+      {
+        const bytes = pickRandom([500, 1000, 1250, 1500, 2000, 2500]);
+        const rateMbps = pickRandom([2, 4, 5, 8, 10, 20]);
+        const dTransMs = ((bytes * 8) / (rateMbps * 1e6)) * 1000;
+        const ansStr = `${Number(dTransMs.toFixed(3))} ms`;
+        const distractors = [
+          `${Number((dTransMs * 2).toFixed(3))} ms`,
+          `${Number((dTransMs / 2).toFixed(3))} ms`,
+          `${Number((dTransMs * 8).toFixed(3))} ms`
+        ];
+        dynamicList.push({
+          ch: 1,
+          isDynamic: true,
+          q: `[Tự sinh] Một gói tin kích thước ${bytes} bytes truyền qua đường truyền tốc độ ${rateMbps} Mbps. Độ trễ truyền (d_trans) là bao nhiêu?`,
+          opts: [ansStr, ...distractors],
+          ans: 0,
+          exp: `L = ${bytes} × 8 = ${bytes * 8} bits. d_trans = L / R = ${bytes * 8} / (${rateMbps} × 10⁶) = ${ansStr}.`
+        });
+      }
+
+      // 2. Chương 1: Tính d_prop = d / s ngẫu nhiên
+      {
+        const distKm = pickRandom([100, 200, 400, 500, 1000, 2000]);
+        const speed = 2e8;
+        const dPropMs = ((distKm * 1000) / speed) * 1000;
+        const ansStr = `${Number(dPropMs.toFixed(2))} ms`;
+        const distractors = [
+          `${Number((dPropMs * 10).toFixed(2))} ms`,
+          `${Number((dPropMs / 2).toFixed(2))} ms`,
+          `${Number((dPropMs * 4).toFixed(2))} ms`
+        ];
+        dynamicList.push({
+          ch: 1,
+          isDynamic: true,
+          q: `[Tự sinh] Khoảng cách giữa 2 nút mạng là ${distKm} km, tốc độ lan truyền tín hiệu là 2×10⁸ m/s. Độ trễ lan truyền (d_prop) là bao nhiêu?`,
+          opts: [ansStr, ...distractors],
+          ans: 0,
+          exp: `d = ${distKm} km = ${distKm * 1000} m. d_prop = d / s = ${distKm * 1000} / (2×10⁸) = ${ansStr}.`
+        });
+      }
+
+      // 3. Chương 2: Port chuẩn & DNS Record ngẫu nhiên
+      {
+        const portPool = [
+          { proto: "HTTP", port: "80", wrong: ["443", "21", "8080"] },
+          { proto: "HTTPS", port: "443", wrong: ["80", "22", "8443"] },
+          { proto: "SSH", port: "22", wrong: ["23", "21", "25"] },
+          { proto: "Telnet", port: "23", wrong: ["22", "21", "110"] },
+          { proto: "SMTP", port: "25", wrong: ["110", "143", "53"] },
+          { proto: "DNS", port: "53", wrong: ["67", "80", "25"] },
+          { proto: "POP3", port: "110", wrong: ["143", "25", "21"] },
+          { proto: "IMAP", port: "143", wrong: ["110", "25", "443"] }
+        ];
+        const pItem = pickRandom(portPool);
+        dynamicList.push({
+          ch: 2,
+          isDynamic: true,
+          q: `[Tự sinh] Giao thức ${pItem.proto} sử dụng cổng (port) mặc định nào?`,
+          opts: [pItem.port, ...pItem.wrong],
+          ans: 0,
+          exp: `Theo chuẩn IANA, giao thức ${pItem.proto} hoạt động trên cổng ${pItem.port}.`
+        });
+
+        const dnsPool = [
+          { type: "A", desc: "Ánh xạ tên miền sang địa chỉ IPv4 (32-bit)", wrong: ["Ánh xạ tên miền sang IPv6", "Chỉ định Mail Server", "Đặt bí danh (alias) cho tên miền"] },
+          { type: "AAAA", desc: "Ánh xạ tên miền sang địa chỉ IPv6 (128-bit)", wrong: ["Ánh xạ tên miền sang IPv4", "Chỉ định Name Server", "Chỉ định Mail Server"] },
+          { type: "MX", desc: "Chỉ định máy chủ nhận thư điện tử (Mail Server)", wrong: ["Ánh xạ tên miền sang IPv4", "Đặt bí danh (alias)", "Phân giải ngược IP sang tên miền"] },
+          { type: "CNAME", desc: "Đặt tên bí danh (alias) trỏ tới tên miền chính thức", wrong: ["Ánh xạ tên miền sang IPv6", "Chỉ định Mail Server", "Chỉ định Name Server"] }
+        ];
+        const dItem = pickRandom(dnsPool);
+        dynamicList.push({
+          ch: 2,
+          isDynamic: true,
+          q: `[Tự sinh] Trong hệ thống DNS, bản ghi loại '${dItem.type}' có chức năng gì?`,
+          opts: [dItem.desc, ...dItem.wrong],
+          ans: 0,
+          exp: `Bản ghi DNS loại ${dItem.type}: ${dItem.desc}.`
+        });
+      }
+
+      // 4. Chương 3: Tính Checksum bù 1 (8-bit) ngẫu nhiên
+      {
+        const a = randInt(10, 200);
+        const b = randInt(10, 200);
+        const binA = a.toString(2).padStart(8, '0');
+        const binB = b.toString(2).padStart(8, '0');
+        let sum = a + b;
+        while (sum > 255) {
+          sum = (sum & 255) + (sum >> 8);
+        }
+        const chk = (~sum) & 255;
+        const ansBin = chk.toString(2).padStart(8, '0');
+        const w1 = ((chk ^ 0b00001111) & 255).toString(2).padStart(8, '0');
+        const w2 = ((chk ^ 0b11110000) & 255).toString(2).padStart(8, '0');
+        const w3 = sum.toString(2).padStart(8, '0');
+        dynamicList.push({
+          ch: 3,
+          isDynamic: true,
+          q: `[Tự sinh] Tính giá trị Checksum bù 1 (8-bit) cho hai từ dữ liệu: ${binA} và ${binB}?`,
+          opts: [ansBin, w1, w2, w3],
+          ans: 0,
+          exp: `Tổng 8-bit (có cộng bit tràn nếu vượt 8 bit) = ${w3}. Đảo bit (bù 1) ta được Checksum = ${ansBin}.`
+        });
+      }
+
+      // 5. Chương 4: Subnetting ngẫu nhiên (Network Address & Số host khả dụng)
+      {
+        const oct3 = randInt(1, 50);
+        const oct4 = randInt(1, 250);
+        const prefix = pickRandom([25, 26, 27, 28]);
+        const ipStr = `192.168.${oct3}.${oct4}/${prefix}`;
+        const ipInt = ipToInt(`192.168.${oct3}.${oct4}`);
+        const hostBits = 32 - prefix;
+        const maskInt = (0xFFFFFFFF << hostBits) >>> 0;
+        const netInt = (ipInt & maskInt) >>> 0;
+        const bcastInt = (netInt + Math.pow(2, hostBits) - 1) >>> 0;
+        const netStr = intToIp(netInt);
+        const bcastStr = intToIp(bcastInt);
+        const usable = Math.pow(2, hostBits) - 2;
+
+        dynamicList.push({
+          ch: 4,
+          isDynamic: true,
+          q: `[Tự sinh] Cho địa chỉ IP ${ipStr}. Địa chỉ mạng (Network Address) của mạng này là gì?`,
+          opts: [netStr, bcastStr, `192.168.${oct3}.0`, intToIp((netInt + 1) >>> 0)],
+          ans: 0,
+          exp: `Với /${prefix}, bước nhảy là ${Math.pow(2, hostBits)}. Địa chỉ mạng chứa ${oct4} là ${netStr}, Broadcast là ${bcastStr}.`
+        });
+
+        dynamicList.push({
+          ch: 4,
+          isDynamic: true,
+          q: `[Tự sinh] Một mạng IPv4 sử dụng mặt nạ mạng /${prefix}. Số lượng địa chỉ IP khả dụng tối đa cho host là bao nhiêu?`,
+          opts: [`${usable}`, `${usable + 2}`, `${usable / 2}`, `${Math.pow(2, hostBits + 1) - 2}`],
+          ans: 0,
+          exp: `Số bit host = 32 - ${prefix} = ${hostBits}. Số host khả dụng = 2^${hostBits} - 2 = ${usable}.`
+        });
+      }
+
+      // 6. Chương 4: Rút gọn IPv6 ngẫu nhiên
+      {
+        const g1 = pickRandom(["2001", "2402", "fe80"]);
+        const g2 = pickRandom(["0db8", "00a1", "0000"]);
+        const g3 = "0000";
+        const g4 = "0000";
+        const g5 = pickRandom(["0000", "0001"]);
+        const g6 = pickRandom(["00ff", "0042", "abcd"]);
+        const g7 = pickRandom(["0012", "0005", "1234"]);
+        const full = `${g1}:${g2}:${g3}:${g4}:${g5}:0000:${g6}:${g7}`;
+        const stripZero = s => s.replace(/^0+/, '') || '0';
+        const shortG2 = stripZero(g2);
+        const shortG5 = stripZero(g5);
+        const shortG6 = stripZero(g6);
+        const shortG7 = stripZero(g7);
+        const correctShort = g5 === "0000"
+          ? `${g1}:${shortG2}::0:${shortG6}:${shortG7}`
+          : `${g1}:${shortG2}::${shortG5}:0:${shortG6}:${shortG7}`;
+
+        dynamicList.push({
+          ch: 4,
+          isDynamic: true,
+          q: `[Tự sinh] Địa chỉ IPv6 "${full}" được rút gọn đúng nhất thành dạng nào?`,
+          opts: [
+            correctShort,
+            `${g1}:${g2}::${shortG6}:${shortG7}`,
+            `${g1}:${shortG2}::${shortG5}::${shortG6}:${shortG7}`,
+            `${g1}:${shortG2}:0:0:${shortG5}:0:${g6}:${g7}`
+          ],
+          ans: 0,
+          exp: `Bỏ các số 0 đứng đầu mỗi nhóm và thay thế duy nhất 1 chuỗi nhóm 0 liên tiếp dài nhất bằng '::'.`
+        });
+      }
+
+      return dynamicList;
+    }
+
+    // ==================== INIT ====================
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 3000);
     }
 
     function toggleTheme() {
@@ -573,126 +762,21 @@
       document.getElementById('icon-moon').classList.toggle('hidden', isDark);
     }
 
-    // ==================== TOAST ====================
-    function showToast(msg) {
-      const toast = document.getElementById('toast');
-      document.getElementById('toast-msg').textContent = msg;
-      toast.classList.remove('hidden');
-      setTimeout(() => toast.classList.add('hidden'), 2800);
-    }
-
-    // ==================== TABS ====================
-    function switchTab(tabName) {
-      ['roadmap', 'theory', 'quiz', 'lab'].forEach(t => {
-        document.getElementById('tab-' + t).classList.add('hidden');
-        const btn = document.getElementById('tab-btn-' + t);
-        btn.classList.remove('tab-active');
-        btn.classList.add('bg-slate-100', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-300');
+    function switchTab(tabId) {
+      document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.className = 'tab-btn px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition';
       });
-      document.getElementById('tab-' + tabName).classList.remove('hidden');
-      const activeBtn = document.getElementById('tab-btn-' + tabName);
-      activeBtn.classList.add('tab-active');
-      activeBtn.classList.remove('bg-slate-100', 'dark:bg-slate-800', 'text-slate-700', 'dark:text-slate-300');
+      document.getElementById(`tab-btn-${tabId}`).className = 'tab-btn tab-active px-4 py-2 rounded-xl text-sm font-semibold whitespace-nowrap transition';
     }
 
-    // ==================== ROADMAP ====================
-    function renderRoadmap() {
-      ['day1', 'day2', 'day3'].forEach(day => {
-        const container = document.getElementById('roadmap-' + day);
-        container.innerHTML = ROADMAP_DATA[day].map(group => `
-          <div class="space-y-2.5">
-            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-${group.color}-500"></span>
-              Buổi ${group.session}
-            </h4>
-            <div class="space-y-2">
-              ${group.items.map(item => `
-                <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition">
-                  <input type="checkbox" ${completedItems[item.id] ? 'checked' : ''} onchange="toggleItem('${item.id}')" class="mt-0.5 w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer" />
-                  <span class="text-sm ${completedItems[item.id] ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-700 dark:text-slate-200'}">${item.text}</span>
-                </label>
-              `).join('')}
-            </div>
-          </div>
-        `).join('');
-      });
-    }
-
-    function toggleItem(id) {
-      completedItems[id] = !completedItems[id];
-      localStorage.setItem('tlu_cn_progress', JSON.stringify(completedItems));
-      renderRoadmap();
-      updateProgress();
-    }
-
-    function updateProgress() {
-      const allItems = [...ROADMAP_DATA.day1, ...ROADMAP_DATA.day2, ...ROADMAP_DATA.day3].flatMap(g => g.items);
-      const done = allItems.filter(i => completedItems[i.id]).length;
-      const pct = Math.round((done / allItems.length) * 100);
-      document.getElementById('progress-percent').textContent = pct + '%';
-      document.getElementById('progress-bar').style.width = pct + '%';
-      document.getElementById('progress-count').textContent = `Đã hoàn thành ${done}/${allItems.length} mục`;
-    }
-
-    function resetProgress() {
-      completedItems = {};
-      localStorage.removeItem('tlu_cn_progress');
-      renderRoadmap();
-      updateProgress();
-      showToast('Đã đặt lại tiến độ ôn tập!');
-    }
-
-    // ==================== COUNTDOWN ====================
-    function initCountdown() {
-      if (!examDateStr) {
-        const defaultDate = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
-        examDateStr = defaultDate.toISOString().slice(0, 16);
-      }
-      document.getElementById('exam-date-input').value = examDateStr;
-      updateCountdown();
-      setInterval(updateCountdown, 1000);
-    }
-
-    function saveExamDate() {
-      const val = document.getElementById('exam-date-input').value;
-      if (!val) return showToast('Vui lòng chọn ngày giờ thi!');
-      examDateStr = val;
-      localStorage.setItem('tlu_cn_exam_date', examDateStr);
-      updateCountdown();
-      showToast('Đã cập nhật ngày thi!');
-    }
-
-    function updateCountdown() {
-      const target = new Date(examDateStr).getTime();
-      const now = Date.now();
-      const diff = target - now;
-      if (isNaN(target) || diff <= 0) {
-        document.getElementById('main-countdown').textContent = 'Đã đến giờ thi!';
-        document.getElementById('header-countdown').textContent = '00:00:00';
-        return;
-      }
-      const d = Math.floor(diff / (1000 * 60 * 60 * 24));
-      const h = Math.floor((diff / (1000 * 60 * 60)) % 24);
-      const m = Math.floor((diff / (1000 * 60)) % 60);
-      const s = Math.floor((diff / 1000) % 60);
-      const pad = n => String(n).padStart(2, '0');
-      document.getElementById('main-countdown').textContent = `${d} ngày ${pad(h)}:${pad(m)}:${pad(s)}`;
-      document.getElementById('header-countdown').textContent = `${d}d ${pad(h)}:${pad(m)}:${pad(s)}`;
-    }
-
-    // ==================== QUIZ ====================
     function setQuizMode(mode) {
       quizMode = mode;
-      userAnswers = {};
-      examSubmitted = false;
       clearInterval(examTimerInterval);
-
       const pBtn = document.getElementById('btn-mode-practice');
       const eBtn = document.getElementById('btn-mode-exam');
       const examBar = document.getElementById('exam-bar');
-      const examResult = document.getElementById('exam-result');
-
-      examResult.classList.add('hidden');
 
       if (mode === 'practice') {
         pBtn.className = 'px-4 py-2 rounded-xl text-sm font-semibold bg-blue-600 text-white transition';
@@ -713,6 +797,9 @@
           }
         }, 1000);
       }
+      userAnswers = {};
+      examSubmitted = false;
+      document.getElementById('exam-result').classList.add('hidden');
       initQuiz();
     }
 
@@ -722,18 +809,41 @@
       document.getElementById('exam-timer').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     }
 
-    function getFilteredQuestions() {
+    function regenerateAndShuffleQuiz() {
+      userAnswers = {};
+      examSubmitted = false;
+      document.getElementById('exam-result').classList.add('hidden');
+      initQuiz();
+      showToast('Đã sinh bộ câu hỏi ngẫu nhiên mới!');
+    }
+
+    function buildActiveQuestions() {
       const filter = document.getElementById('quiz-filter').value;
-      return QUIZ_DATA.map((q, idx) => ({ ...q, idx })).filter(q => filter === 'all' || String(q.ch) === filter);
+      const combined = [...QUIZ_DATA, ...generateDynamicQuestions()];
+      const filtered = combined.filter(q => filter === 'all' || String(q.ch) === filter);
+
+      // Xáo trộn thứ tự câu hỏi và xáo trộn 4 đáp án A/B/C/D
+      return shuffleArray(filtered).map((q, index) => {
+        const mappedOpts = q.opts.map((text, i) => ({ text, isCorrect: i === q.ans }));
+        const shuffledOpts = shuffleArray(mappedOpts);
+        return {
+          ...q,
+          idx: index,
+          opts: shuffledOpts.map(o => o.text),
+          ans: shuffledOpts.findIndex(o => o.isCorrect)
+        };
+      });
     }
 
     function initQuiz() {
-      const questions = getFilteredQuestions();
+      activeQuestions = buildActiveQuestions();
       const container = document.getElementById('quiz-container');
-      container.innerHTML = questions.map((item, i) => `
+      container.innerHTML = activeQuestions.map((item, i) => `
         <div class="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3" id="q-card-${item.idx}">
           <div class="flex items-start justify-between gap-2">
-            <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Câu ${i + 1} • Chương ${item.ch}</span>
+            <span class="text-xs font-bold px-2.5 py-1 rounded-lg ${item.isDynamic ? 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">
+              Câu ${i + 1} • Chương ${item.ch}${item.isDynamic ? ' • Tự sinh' : ''}
+            </span>
           </div>
           <p class="font-semibold text-slate-900 dark:text-white">${item.q}</p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -754,7 +864,7 @@
     function selectAnswer(qIdx, optIdx) {
       if (quizMode === 'exam' && examSubmitted) return;
       userAnswers[qIdx] = optIdx;
-      const q = QUIZ_DATA[qIdx];
+      const q = activeQuestions[qIdx];
 
       // Reset styles for this question
       q.opts.forEach((_, i) => {
@@ -783,7 +893,7 @@
       examSubmitted = true;
       clearInterval(examTimerInterval);
 
-      const questions = getFilteredQuestions();
+      const questions = activeQuestions;
       let correct = 0;
       questions.forEach(q => {
         const uAns = userAnswers[q.idx];
@@ -968,6 +1078,107 @@
         </div>
       `;
     }
+
+    // ==================== ROADMAP & COUNTDOWN ====================
+    function renderRoadmap() {
+      ['day1', 'day2', 'day3'].forEach(dayKey => {
+        const container = document.getElementById(`roadmap-${dayKey}`);
+        if (!container) return;
+        container.innerHTML = ROADMAP_DATA[dayKey].map(group => `
+          <div class="space-y-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">${group.session}</h4>
+            <div class="space-y-2">
+              ${group.items.map(item => {
+                const checked = !!completedItems[item.id];
+                return `
+                  <label class="flex items-start gap-3 p-3 rounded-xl border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/60 cursor-pointer transition">
+                    <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleRoadmapItem('${item.id}')" class="mt-0.5 w-4 h-4 rounded text-blue-600 focus:ring-blue-500" />
+                    <span class="text-sm ${checked ? 'line-through text-slate-400 dark:text-slate-500' : 'text-slate-700 dark:text-slate-200'}">${item.text}</span>
+                  </label>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `).join('');
+      });
+      updateProgressUI();
+    }
+
+    function toggleRoadmapItem(id) {
+      completedItems[id] = !completedItems[id];
+      localStorage.setItem('tlu_cn_progress', JSON.stringify(completedItems));
+      renderRoadmap();
+    }
+
+    function updateProgressUI() {
+      const allIds = ['day1', 'day2', 'day3'].flatMap(d => ROADMAP_DATA[d].flatMap(g => g.items.map(i => i.id)));
+      const done = allIds.filter(id => completedItems[id]).length;
+      const pct = allIds.length ? Math.round((done / allIds.length) * 100) : 0;
+      document.getElementById('progress-percent').textContent = `${pct}%`;
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+      document.getElementById('progress-count').textContent = `Đã hoàn thành ${done}/${allIds.length} mục`;
+    }
+
+    function resetProgress() {
+      completedItems = {};
+      localStorage.removeItem('tlu_cn_progress');
+      renderRoadmap();
+      showToast('Đã đặt lại tiến độ ôn tập!');
+    }
+
+    function saveExamDate() {
+      const val = document.getElementById('exam-date-input').value;
+      if (!val) {
+        showToast('Vui lòng chọn ngày giờ thi!');
+        return;
+      }
+      examDateStr = val;
+      localStorage.setItem('tlu_cn_exam_date', examDateStr);
+      updateCountdown();
+      showToast('Đã lưu ngày thi!');
+    }
+
+    function updateCountdown() {
+      if (!examDateStr) {
+        const defaultDate = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+        const pad = n => String(n).padStart(2, '0');
+        examDateStr = `${defaultDate.getFullYear()}-${pad(defaultDate.getMonth() + 1)}-${pad(defaultDate.getDate())}T${pad(defaultDate.getHours())}:${pad(defaultDate.getMinutes())}`;
+        localStorage.setItem('tlu_cn_exam_date', examDateStr);
+      }
+      const inputEl = document.getElementById('exam-date-input');
+      if (inputEl && !inputEl.value) inputEl.value = examDateStr;
+
+      const diff = new Date(examDateStr).getTime() - Date.now();
+      const headerEl = document.getElementById('header-countdown');
+      const mainEl = document.getElementById('main-countdown');
+
+      if (diff <= 0) {
+        if (headerEl) headerEl.textContent = 'Đã đến giờ thi!';
+        if (mainEl) mainEl.textContent = 'Chúc bạn thi tốt!';
+        return;
+      }
+
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hrs = Math.floor((diff / (1000 * 60 * 60)) % 24);
+      const mins = Math.floor((diff / (1000 * 60)) % 60);
+      const secs = Math.floor((diff / 1000) % 60);
+      const pad = n => String(n).padStart(2, '0');
+
+      if (headerEl) headerEl.textContent = `${days}d ${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+      if (mainEl) mainEl.textContent = `${days} ngày ${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+    }
+
+    window.onload = function () {
+      if (localStorage.getItem('tlu_cn_theme') === 'dark') {
+        document.documentElement.classList.add('dark');
+        document.getElementById('icon-sun').classList.remove('hidden');
+        document.getElementById('icon-moon').classList.add('hidden');
+      }
+      renderRoadmap();
+      initQuiz();
+      updateCountdown();
+      setInterval(updateCountdown, 1000);
+    };
   </script>
 </body>
 </html>
